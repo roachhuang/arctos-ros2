@@ -3,10 +3,10 @@
  * @brief Implementation of the simulated MKS-style servo.
  */
 #include "actuator_pid_control/mock_bus.hpp"
+#include "actuator_pid_control/mks_protocol.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <utility>
 
 namespace actuator_pid_control
@@ -26,15 +26,6 @@ MockBus::MockBus(std::vector<JointConfig> joints, MockDynamics dynamics)
   motor_rpm_(joints_.size(), 0.0),
   motor_rev_(joints_.size(), 0.0)
 {
-}
-
-double MockBus::acceleration_rpm_per_s(uint8_t acc)
-{
-  if (acc == 0)
-  {
-    return std::numeric_limits<double>::infinity();
-  }
-  return 1.0 / ((256.0 - acc) * 50e-6);
 }
 
 void MockBus::enable() { enabled_ = true; }
@@ -82,7 +73,7 @@ void MockBus::step(std::size_t i, double dt)
   {
     target_rpm = std::round(target_rpm);
   }
-  const double max_delta = acceleration_rpm_per_s(j.acceleration) * dt;
+  const double max_delta = mks::acceleration_rpm_per_s(j.acceleration) * dt;
   ramp_rpm_[i] += std::clamp(target_rpm - ramp_rpm_[i], -max_delta, max_delta);
   const double achieved = ramp_rpm_[i] * dyn_.speed_ratio;
   motor_rpm_[i] += (achieved - motor_rpm_[i]) * dt / (dyn_.velocity_time_constant + dt);

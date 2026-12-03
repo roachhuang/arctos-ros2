@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace actuator_pid_control::mks
 {
@@ -86,6 +87,15 @@ Frame encode_absolute_position(uint16_t id, int64_t counts, double rpm, uint8_t 
                     {static_cast<uint8_t>(speed >> 8), static_cast<uint8_t>(speed & 0xFF), acc,
                      static_cast<uint8_t>((axis >> 16) & 0xFF),
                      static_cast<uint8_t>((axis >> 8) & 0xFF), static_cast<uint8_t>(axis & 0xFF)});
+}
+
+double acceleration_rpm_per_s(uint8_t acc)
+{
+  if (acc == 0)
+  {
+    return std::numeric_limits<double>::infinity();
+  }
+  return 1.0 / ((256.0 - acc) * 50e-6);
 }
 
 std::optional<int64_t> decode_encoder(const Frame & frame)

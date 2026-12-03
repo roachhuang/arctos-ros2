@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,10 @@ struct JointConfig
   double max_motor_rpm = 3000.0;    ///< |motor speed| clamp [RPM] (SR_vFOC max is 3000).
   uint8_t acceleration = 0;         ///< MKS acc byte 0..255 (0 = no ramp, best for PID).
   double position_offset = 0.0;     ///< rad, subtracted from the measured joint angle.
+  /// Joint position limits [rad]. At a limit, velocity pushing further out is set to zero
+  /// and position targets are clamped. Defaults are unlimited.
+  double min_position = -std::numeric_limits<double>::infinity();
+  double max_position = std::numeric_limits<double>::infinity();
   /// Set if a positive speed command makes the encoder count DOWN (see README "Direction check").
   bool invert_speed_direction = false;
 };

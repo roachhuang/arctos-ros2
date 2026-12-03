@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Publish test references (step, square, sine) to a pid_controller for tuning.
 
-The node waits for the first /joint_states message, uses the joint's current
-position as the offset (so the motor does not jump at start), and then
-publishes control_msgs/MultiDOFCommand on /<controller>/reference.
+Publishes control_msgs/MultiDOFCommand on /<controller>/reference. Each time a
+waveform starts (at launch, or when switching away from "none"), the joint's
+current position becomes the offset and the waveform restarts at t = 0, so the
+joint never jumps back to an old position. Switching to "none" publishes one hold
+reference (current position, zero velocity) and then stops publishing.
+
+After that hold, waveform "none" publishes nothing: the controller keeps the hold, and
+you can send your own targets to /<controller>/reference without interference.
 
 Parameters (all can be changed at runtime with rqt_reconfigure or ros2 param):
     controller  name of the outermost pid_controller (default "position_pid")
@@ -43,19 +48,16 @@ class ReferenceGenerator(Node):
         self.joint = self.get_parameter('joint').value
         self.pub = self.create_publisher(MultiDOFCommand, f'/{controller}/reference', 10)
         self.sub = self.create_subscription(JointState, '/joint_states', self.on_joint_state, 10)
+        self.position = None
         self.offset = None
         self.t0 = None
         self.timer = self.create_timer(1.0 / self.get_parameter('rate').value, self.on_timer)
         self.get_logger().info(f'Waiting for /joint_states ({self.joint}) ...')
 
     def on_joint_state(self, msg):
-        """Latch the joint's current position as the reference offset on the first message."""
-        if self.offset is not None or self.joint not in msg.name:
-            return
-        self.offset = msg.position[msg.name.index(self.joint)]
-        self.t0 = self.get_clock().now()
-        self.get_logger().info(f'Offset {self.offset:.4f} rad. Publishing reference.')
-        self.destroy_subscription(self.sub)
+        """Keep the joint's latest measured position."""
+        if self.joint in msg.name:
+            self.position = msg.position[msg.name.index(self.joint)]
 
     def sample(self, t):
         """Return (value, derivative) of the selected waveform at time t seconds."""
@@ -72,14 +74,30 @@ class ReferenceGenerator(Node):
         return 0.0, 0.0
 
     def on_timer(self):
-        """Publish one reference sample."""
-        if self.offset is None:
+        """Publish one reference sample, (re)starting the waveform when it becomes active."""
+        if self.get_parameter('waveform').value == 'none' or self.position is None:
+            if self.offset is not None and self.position is not None:
+                # Without this the controller keeps the last sample's velocity as
+                # feedforward, which balances P and parks the joint off its reference.
+                self.publish(self.position, 0.0)
+                self.get_logger().info(f'Waveform none: holding at {self.position:.4f} rad, '
+                                       'not publishing.')
+            self.offset = None
             return
+        if self.offset is None:
+            self.offset = self.position
+            self.t0 = self.get_clock().now()
+            self.get_logger().info(f'Offset {self.offset:.4f} rad. Publishing '
+                                   f"{self.get_parameter('waveform').value} reference.")
         t = (self.get_clock().now() - self.t0).nanoseconds * 1e-9
         value, value_dot = self.sample(t)
+        self.publish(self.offset + value, value_dot)
+
+    def publish(self, value, value_dot):
+        """Publish one reference (position, velocity) for the joint."""
         msg = MultiDOFCommand()
         msg.dof_names = [self.joint]
-        msg.values = [self.offset + value]
+        msg.values = [value]
         # pid_controller indexes values_dot unconditionally, so it must always be filled.
         msg.values_dot = [value_dot]
         self.pub.publish(msg)

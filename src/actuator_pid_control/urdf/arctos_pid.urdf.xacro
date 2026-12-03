@@ -1,0 +1,88 @@
+<?xml version="1.0"?>
+<!--
+  Arctos arm for per-joint PID tuning: the kinematics from arctos_description plus a
+  <ros2_control> block that drives all six joints with ActuatorSystem (MKS servos).
+
+  Motors: X, Y = SERVO57D; Z, A, B, C = SERVO42D. CAN ids and gear ratios match
+  arctos_description/urdf/arctos.ros2_control.xacro. The gripper (id 7) is not
+  included here; its links get no joint state while this is running.
+
+  Speed and acceleration limits are deliberately LOW for tuning. Raise them once each
+  joint is tuned.
+-->
+<robot name="arctos" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="use_mock_hardware" default="true"/>
+  <xacro:arg name="can_interface" default="can0"/>
+
+  <xacro:include filename="$(find arctos_description)/urdf/common_properties.xacro"/>
+  <xacro:include filename="$(find arctos_description)/urdf/joint_link.xacro"/>
+  <xacro:include filename="$(find arctos_description)/urdf/arctos_gripper.xacro"/>
+  <xacro:include filename="$(find arctos_description)/urdf/arctos_arm.xacro"/>
+
+  <joint name="gripper_base_joint" type="fixed">
+    <parent link="tool_link"/>
+    <child link="Gripper_1"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!--
+    One MKS servo joint.
+      max_velocity  joint speed limit for tuning [rad/s]
+      acceleration  MKS acc byte: speed ramps 1 RPM per (256 - acc) * 50 us at the motor.
+                    250 -> 3333 RPM/s, 245 -> 1818 RPM/s. 0 = no ramp.
+      min/max_position  joint limits from arctos_arm.xacro [rad]
+      invert        true if a positive 0xF6 speed makes the encoder count DOWN
+                    (measured per servo with the README direction check)
+  -->
+  <xacro:macro name="mks_joint"
+               params="name can_id gear_ratio max_velocity acceleration min_position max_position invert:=false">
+    <joint name="${name}">
+      <param name="can_id">${can_id}</param>
+      <param name="gear_ratio">${gear_ratio}</param>
+      <param name="counts_per_rev">16384</param>
+      <param name="max_velocity">${max_velocity}</param>
+      <param name="max_motor_rpm">3000</param>
+      <param name="acceleration">${acceleration}</param>
+      <param name="position_offset">0.0</param>
+      <param name="min_position">${min_position}</param>
+      <param name="max_position">${max_position}</param>
+      <param name="invert_speed_direction">${invert}</param>
+      <command_interface name="velocity"/>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="ArctosPid" type="system">
+    <hardware>
+      <plugin>actuator_pid_control/ActuatorSystem</plugin>
+      <param name="use_mock_hardware">$(arg use_mock_hardware)</param>
+      <param name="can_interface">$(arg can_interface)</param>
+      <param name="reply_timeout_us">4000</param>
+      <param name="max_missed_reads">20</param>
+      <param name="velocity_source">encoder</param>
+      <param name="velocity_filter_hz">30</param>
+      <param name="refresh_cycles">20</param>
+      <param name="release_on_deactivate">false</param>
+      <param name="mock_velocity_time_constant">0.015</param>
+      <param name="mock_speed_ratio">0.9</param>
+      <param name="mock_quantize">true</param>
+    </hardware>
+    <!--                                                                            57D / 42D -->
+    <xacro:mks_joint name="X_joint" can_id="1" gear_ratio="13.5"   max_velocity="1.5" acceleration="250"
+                     min_position="${-pi}"         max_position="${pi}"          invert="true"/>  <!-- checked 2026-12-03 -->
+    <xacro:mks_joint name="Y_joint" can_id="2" gear_ratio="-150.0" max_velocity="0.5" acceleration="250"
+                     min_position="-0.96"          max_position="2.18"           invert="true"/>  <!-- checked 2026-12-03 -->
+    <xacro:mks_joint name="Z_joint" can_id="3" gear_ratio="150.0"  max_velocity="0.5" acceleration="245"
+                     min_position="${-pi/2}"       max_position="${70/180*pi}"   invert="true"/>  <!-- checked 2026-12-03 -->
+    <xacro:mks_joint name="A_joint" can_id="4" gear_ratio="48.0"   max_velocity="1.5" acceleration="245"
+                     min_position="${-pi}"         max_position="${pi}"   invert="true"/>  <!-- checked 2026-12-03 -->
+    <xacro:mks_joint name="B_joint" can_id="5" gear_ratio="67.82"  max_velocity="1.5" acceleration="245"
+                     min_position="-1.55"          max_position="1.55"   invert="true"/>  <!-- checked 2026-12-03 -->
+    <xacro:mks_joint name="C_joint" can_id="6" gear_ratio="67.82"  max_velocity="1.5" acceleration="245"
+                     min_position="${-pi}"         max_position="${pi}"   invert="true"/>  <!-- checked 2026-12-03 -->
+  </ros2_control>
+
+</robot>

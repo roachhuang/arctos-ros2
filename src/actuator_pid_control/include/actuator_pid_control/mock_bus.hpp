@@ -40,9 +40,6 @@ public:
   void write(const std::vector<CommandMode> & modes, const std::vector<double> & values) override;
   bool read(double period_s, std::vector<JointFeedback> & feedback) override;
 
-  /** @brief Rate limit in motor RPM per second for an MKS acc byte (0 = unlimited). */
-  static double acceleration_rpm_per_s(uint8_t acc);
-
 private:
   /** @brief Advance joint @p i by @p dt seconds. */
   void step(std::size_t i, double dt);

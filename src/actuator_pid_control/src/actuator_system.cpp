@@ -13,6 +13,7 @@
 #include <pluginlib/class_list_macros.hpp>
 
 #include "actuator_pid_control/mks_can_bus.hpp"
+#include "actuator_pid_control/mks_protocol.hpp"
 #include "actuator_pid_control/mock_bus.hpp"
 
 namespace actuator_pid_control
@@ -22,6 +23,9 @@ namespace hi = hardware_interface;
 namespace
 {
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+constexpr double kRpmToRadPerSec = 2.0 * M_PI / 60.0;
+/** @brief Extra stopping margin for the servo's speed-loop lag, as seconds at current speed. */
+constexpr double kLimitLagS = 0.02;
 
 /** @brief Parse "true"/"True"/"1" as true. */
 bool to_bool(const std::string & s) { return s == "true" || s == "True" || s == "1"; }
@@ -79,6 +83,14 @@ ActuatorSystem::CallbackReturn ActuatorSystem::on_init(
     cfg.max_motor_rpm = joint_param(joint, "max_motor_rpm", 3000.0);
     cfg.acceleration = static_cast<uint8_t>(std::clamp(joint_param(joint, "acceleration", 0.0), 0.0, 255.0));
     cfg.position_offset = joint_param(joint, "position_offset", 0.0);
+    cfg.min_position = joint_param(joint, "min_position", cfg.min_position);
+    cfg.max_position = joint_param(joint, "max_position", cfg.max_position);
+    if (cfg.min_position >= cfg.max_position)
+    {
+      RCLCPP_FATAL(get_logger(), "Joint '%s': min_position must be below max_position.",
+                   joint.name.c_str());
+      return CallbackReturn::ERROR;
+    }
     if (const auto it = joint.parameters.find("invert_speed_direction"); it != joint.parameters.end())
     {
       cfg.invert_speed_direction = to_bool(it->second);
@@ -288,6 +300,7 @@ void ActuatorSystem::publish_states()
 
 ActuatorSystem::return_type ActuatorSystem::read(const rclcpp::Time &, const rclcpp::Duration & period)
 {
+  last_period_s_ = period.seconds() > 0.0 ? period.seconds() : last_period_s_;
   if (!bus_->read(period.seconds(), feedback_))
   {
     if (++missed_reads_ >= max_missed_reads_)
@@ -307,6 +320,43 @@ ActuatorSystem::return_type ActuatorSystem::read(const rclcpp::Time &, const rcl
   return return_type::OK;
 }
 
+void ActuatorSystem::apply_position_limits(std::size_t i)
+{
+  const auto & j = joints_[i];
+  double & cmd = commands_[i];
+  if (!std::isfinite(cmd))
+  {
+    return;
+  }
+  if (modes_[i] == CommandMode::kPosition)
+  {
+    cmd = std::clamp(cmd, j.min_position, j.max_position);
+    return;
+  }
+  // Brake before the limit: the servo can only shed speed at its acceleration ramp, and
+  // feedback arrives a cycle late. Allow at most the speed that can still stop in the
+  // remaining distance, v <= sqrt(2 * a * d), with d reduced by the distance covered
+  // during the delay and a derated by 20 %.
+  const double pos = feedback_[i].position;
+  const double speed = std::abs(feedback_[i].velocity);
+  const double accel = 0.8 * mks::acceleration_rpm_per_s(j.acceleration) * kRpmToRadPerSec /
+                       std::abs(j.gear_ratio);
+  const double margin = speed * (2.0 * last_period_s_ + kLimitLagS);
+  const bool outward = cmd > 0.0;
+  const double distance = (outward ? j.max_position - pos : pos - j.min_position) - margin;
+  const double allowed = distance > 0.0 ? std::sqrt(2.0 * accel * distance) : 0.0;
+  if (std::abs(cmd) > allowed)
+  {
+    cmd = std::copysign(allowed, cmd);
+    if (allowed == 0.0)
+    {
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+                           "Joint '%s' at position limit (%.3f rad): velocity command blocked.",
+                           j.name.c_str(), pos);
+    }
+  }
+}
+
 ActuatorSystem::return_type ActuatorSystem::write(const rclcpp::Time &, const rclcpp::Duration &)
 {
   for (std::size_t i = 0; i < joints_.size(); ++i)
@@ -317,6 +367,7 @@ ActuatorSystem::return_type ActuatorSystem::write(const rclcpp::Time &, const rc
       case CommandMode::kVelocity: commands_[i] = get_command<double>(names_[i].velocity); break;
       case CommandMode::kNone: commands_[i] = kNaN; break;
     }
+    apply_position_limits(i);
   }
   bus_->write(modes_, commands_);
   return return_type::OK;

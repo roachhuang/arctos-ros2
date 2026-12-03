@@ -79,6 +79,15 @@ private:
                      const std::vector<std::string> & stop_interfaces,
                      std::vector<CommandMode> & modes) const;
 
+  /**
+   * @brief Enforce min_position / max_position on commands_[i] in place.
+   *
+   * Position targets are clamped. Velocity toward a limit is reduced to what the servo
+   * can still stop from in the remaining distance (from its acceleration byte), and is
+   * zero at or beyond the limit. Moving back inside is always allowed.
+   */
+  void apply_position_limits(std::size_t i);
+
   /** @brief Copy feedback_ into the exported state interfaces. */
   void publish_states();
 
@@ -95,6 +104,7 @@ private:
   bool release_on_deactivate_ = false;
   int max_missed_reads_ = 20;
   int missed_reads_ = 0;
+  double last_period_s_ = 0.01;  ///< Last control period, for the limit-braking margin.
 };
 
 }  // namespace actuator_pid_control

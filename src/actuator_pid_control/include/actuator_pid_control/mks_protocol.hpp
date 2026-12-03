@@ -80,6 +80,14 @@ Frame encode_speed(uint16_t id, double rpm, uint8_t acc);
  */
 Frame encode_absolute_position(uint16_t id, int64_t counts, double rpm, uint8_t acc);
 
+/**
+ * @brief Motor-side acceleration produced by an MKS acc byte [RPM/s].
+ *
+ * The speed changes by 1 RPM every (256 - acc) * 50 us; acc = 0 means no ramp
+ * (returns infinity).
+ */
+double acceleration_rpm_per_s(uint8_t acc);
+
 /** @brief Decode a 0x31 reply into encoder counts, or std::nullopt. */
 std::optional<int64_t> decode_encoder(const Frame & frame);
 

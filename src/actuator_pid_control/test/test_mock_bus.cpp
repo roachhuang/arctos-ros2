@@ -6,6 +6,7 @@
 
 #include <cmath>
 
+#include "actuator_pid_control/mks_protocol.hpp"
 #include "actuator_pid_control/mock_bus.hpp"
 
 using namespace actuator_pid_control;
@@ -67,8 +68,8 @@ TEST(MockBus, SpeedRatioModelsLoad)
 /** @brief The MKS acceleration byte limits the ramp rate: acc 200 -> 1 RPM per 2.8 ms. */
 TEST(MockBus, AccelerationRamp)
 {
-  EXPECT_TRUE(std::isinf(MockBus::acceleration_rpm_per_s(0)));
-  EXPECT_NEAR(MockBus::acceleration_rpm_per_s(200), 1.0 / (56 * 50e-6), 1e-9);
+  EXPECT_TRUE(std::isinf(mks::acceleration_rpm_per_s(0)));
+  EXPECT_NEAR(mks::acceleration_rpm_per_s(200), 1.0 / (56 * 50e-6), 1e-9);
 }
 
 /** @brief Position mode moves to the target and stops there (within one encoder count). */
