@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 834" width="1000" height="834" role="img" aria-label="Arctos arm control loops before and now. Before: the MKS servo firmware closes the position loop on 0xF5 absolute moves. Now: the ROS trajectory controller closes the position loop at 100 Hz with tuned gains and sends 0xF6 speed commands; the servo's position loop is bypassed.">
+<title>Arctos arm control loops: before and now</title>
+<style>
+  .bg{fill:#ffffff}
+  text{fill:#0b0d12;font:13px Inter,"Helvetica Neue",Arial,sans-serif}
+  .t{font-weight:600;font-size:14px}
+  .h{font-weight:600;font-size:22px}
+  .s{fill:#5a6070;font-size:12px}
+  .box{fill:#ffffff;stroke:#0b0d12;stroke-width:1.2}
+  .zone{fill:#eef2ff;stroke:#d5dbee}
+  .ghost{fill:none;stroke:#5a6070;stroke-dasharray:5 4}
+  .hot{fill:#1240e0}
+  text.on{fill:#ffffff}
+  .ln{stroke:#0b0d12;stroke-width:1.4;fill:none}
+  .ln.acc{stroke:#1240e0;stroke-width:2.2}
+  .ln.dim{stroke:#5a6070;stroke-dasharray:5 4}
+  .rule{stroke:#0b0d12;stroke-width:2}
+  .head{fill:#0b0d12}
+  .heada{fill:#1240e0}
+  .lbl{paint-order:stroke;stroke:#ffffff;stroke-width:4px}
+  @media (prefers-color-scheme: dark){
+    .bg,.box{fill:#0a0d18}
+    text{fill:#e8ebf5}
+    .s{fill:#9aa3bb}
+    .box{stroke:#e8ebf5}
+    .zone{fill:#141a30;stroke:#283050}
+    .ghost{stroke:#9aa3bb}
+    .hot{fill:#7d97ff}
+    text.on{fill:#0a0d18}
+    .ln{stroke:#e8ebf5}
+    .ln.acc{stroke:#7d97ff}
+    .ln.dim{stroke:#9aa3bb}
+    .rule{stroke:#e8ebf5}
+    .head{fill:#e8ebf5}
+    .heada{fill:#7d97ff}
+    .lbl{stroke:#0a0d18}
+  }
+</style>
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+  <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="heada"/></marker>
+</defs>
+<rect width="100%" height="100%" class="bg"/>
+<g><text x="24" y="24" class="h" text-anchor="start">Before</text><text x="454" y="24" class="s" text-anchor="end">servo closes the position loop</text><line x1="24" y1="36" x2="454" y2="36" class="rule"/><g transform="translate(0 40)"><rect x="24" y="16" width="330" height="48" rx="6" class="box"/><text x="38" y="45" class="t" text-anchor="start">MoveIt (move_group)</text><text x="340" y="45" class="s" text-anchor="end">plans the path</text><line x1="189" y1="64" x2="189" y2="102" class="ln" marker-end="url(#ar)"/><text x="199" y="88" class="lbl" text-anchor="start">FollowJointTrajectory</text><rect x="24" y="104" width="330" height="104" rx="6" class="box"/><text x="38" y="128" class="t" text-anchor="start">arm_controller (JTC)</text><text x="340" y="128" class="t" text-anchor="end">10 Hz</text><rect x="38" y="142" width="302" height="52" rx="6" class="ghost"/><text x="52" y="164" class="s" text-anchor="start">no feedback gains</text><text x="52" y="184" class="s" text-anchor="start">sends the planned positions</text><line x1="189" y1="208" x2="189" y2="254" class="ln" marker-end="url(#ar)"/><text x="199" y="236" class="lbl" text-anchor="start">position command (rad)</text><rect x="24" y="256" width="330" height="64" rx="6" class="box"/><text x="38" y="281" class="t" text-anchor="start">ArctosHardwareInterface</text><text x="38" y="303" class="s" text-anchor="start">MksServoDriver · no error on lost replies</text><line x1="189" y1="320" x2="189" y2="366" class="ln" marker-end="url(#ar)"/><text x="199" y="348" class="lbl" text-anchor="start">0xF5 move · 100 RPM · acc 10</text><rect x="24" y="368" width="330" height="228" rx="6" class="zone"/><text x="38" y="391" class="t" text-anchor="start">MKS servo firmware (42D / 57D)</text><rect x="38" y="404" width="302" height="46" rx="6" class="hot"/><text x="52" y="432" class="t on" text-anchor="start">position loop</text><text x="326" y="432" class="on" text-anchor="end">target from 0xF5</text><line x1="189" y1="450" x2="189" y2="464" class="ln" marker-end="url(#ar)"/><rect x="38" y="466" width="302" height="46" rx="6" class="box"/><text x="52" y="494" class="t" text-anchor="start">speed loop</text><text x="326" y="494" class="s" text-anchor="end">set by the position loop</text><line x1="189" y1="512" x2="189" y2="526" class="ln" marker-end="url(#ar)"/><rect x="38" y="528" width="302" height="46" rx="6" class="box"/><text x="52" y="556" class="t" text-anchor="start">current loop (FOC)</text><text x="326" y="556" class="s" text-anchor="end">drives the coils</text><line x1="189" y1="596" x2="189" y2="634" class="ln" marker-end="url(#ar)"/><rect x="24" y="636" width="330" height="56" rx="6" class="box"/><text x="38" y="660" class="t" text-anchor="start">Motor · gearbox · encoder</text><text x="38" y="680" class="s" text-anchor="start">16384 counts per motor turn</text><path d="M24 664 H10 V427 H36" class="ln acc" marker-end="url(#aa)"/><path d="M354 664 H404 V296 H356" class="ln" marker-end="url(#ar)"/><text transform="translate(396 480) rotate(-90)" text-anchor="middle" class="s">0x31 encoder read</text><path d="M354 276 H444 V150 H356" class="ln dim" marker-end="url(#ar)"/><text transform="translate(436 213) rotate(-90)" text-anchor="middle" class="s">monitor only</text></g></g>
+<g transform="translate(520 0)"><text x="24" y="24" class="h" text-anchor="start">Now</text><text x="454" y="24" class="s" text-anchor="end">ROS closes the position loop</text><line x1="24" y1="36" x2="454" y2="36" class="rule"/><g transform="translate(0 40)"><rect x="24" y="16" width="330" height="48" rx="6" class="box"/><text x="38" y="45" class="t" text-anchor="start">MoveIt (move_group)</text><text x="340" y="45" class="s" text-anchor="end">plans the path</text><line x1="189" y1="64" x2="189" y2="102" class="ln" marker-end="url(#ar)"/><text x="199" y="88" class="lbl" text-anchor="start">FollowJointTrajectory</text><rect x="24" y="104" width="330" height="104" rx="6" class="box"/><text x="38" y="128" class="t" text-anchor="start">arm_controller (JTC)</text><text x="340" y="128" class="t" text-anchor="end">100 Hz</text><rect x="38" y="142" width="302" height="52" rx="6" class="hot"/><text x="52" y="164" class="t on" text-anchor="start">position loop</text><text x="52" y="184" class="on" text-anchor="start">ff·v* + p·(q* − q)</text><line x1="189" y1="208" x2="189" y2="254" class="ln" marker-end="url(#ar)"/><text x="199" y="236" class="lbl" text-anchor="start">velocity command (rad/s)</text><rect x="24" y="256" width="330" height="64" rx="6" class="box"/><text x="38" y="281" class="t" text-anchor="start">ActuatorSystem</text><text x="38" y="303" class="s" text-anchor="start">limits · clamp · errors on lost replies</text><line x1="189" y1="320" x2="189" y2="366" class="ln" marker-end="url(#ar)"/><text x="199" y="348" class="lbl" text-anchor="start">0xF6 speed · acc 245–250</text><rect x="24" y="368" width="330" height="228" rx="6" class="zone"/><text x="38" y="391" class="t" text-anchor="start">MKS servo firmware (42D / 57D)</text><rect x="38" y="404" width="302" height="46" rx="6" class="ghost"/><text x="52" y="432" class="t" text-anchor="start">position loop</text><text x="326" y="432" class="s" text-anchor="end">bypassed</text><rect x="38" y="466" width="302" height="46" rx="6" class="box"/><text x="52" y="494" class="t" text-anchor="start">speed loop</text><text x="326" y="494" class="s" text-anchor="end">target from 0xF6</text><line x1="189" y1="512" x2="189" y2="526" class="ln" marker-end="url(#ar)"/><rect x="38" y="528" width="302" height="46" rx="6" class="box"/><text x="52" y="556" class="t" text-anchor="start">current loop (FOC)</text><text x="326" y="556" class="s" text-anchor="end">drives the coils</text><line x1="189" y1="596" x2="189" y2="634" class="ln" marker-end="url(#ar)"/><rect x="24" y="636" width="330" height="56" rx="6" class="box"/><text x="38" y="660" class="t" text-anchor="start">Motor · gearbox · encoder</text><text x="38" y="680" class="s" text-anchor="start">16384 counts per motor turn</text><path d="M24 664 H10 V489 H36" class="ln acc" marker-end="url(#aa)"/><path d="M354 664 H404 V296 H356" class="ln" marker-end="url(#ar)"/><text transform="translate(396 480) rotate(-90)" text-anchor="middle" class="s">0x31 encoder read</text><path d="M354 276 H444 V150 H356" class="ln acc" marker-end="url(#aa)"/><text transform="translate(436 213) rotate(-90)" text-anchor="middle" class="s">feedback</text></g></g>
+<rect x="24" y="778" width="28" height="12" rx="2" class="hot"/><text x="60" y="789" class="" text-anchor="start">closes the position loop</text><rect x="254" y="778" width="28" height="12" rx="2" class="ghost"/><text x="290" y="789" class="" text-anchor="start">present but not used for control</text><text x="24" y="820" class="s" text-anchor="start">Now: velocity command = ff · v_planned + p · (q_planned − q_measured), clamped to ±max_velocity, every 10 ms</text>
+</svg>
