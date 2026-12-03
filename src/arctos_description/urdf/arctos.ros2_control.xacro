@@ -1,14 +1,52 @@
 <?xml version="1.0"?>
+<!--
+  ros2_control for the Arctos arm.
+
+  Arm (X..C): actuator_pid_control/ActuatorSystem drives the MKS SERVO42D / 57D servos
+  over CAN. Joints export a position command only, so the servos run their own absolute
+  moves (0xF5), as with the previous ArctosHardwareInterface.
+
+  Speed and acceleration match the previous plugin: every motor moves at 100 RPM with
+  acc byte 10. max_velocity is that motor speed expressed at the joint
+  (100 RPM / |gear_ratio|, in rad/s).
+
+  Limits and invert_speed_direction come from
+  actuator_pid_control/urdf/arctos_pid.urdf.xacro (checked on the robot 2026-12-03).
+  invert_speed_direction only affects velocity commands.
+
+  Gripper (Right_jaw_joint): simulated by mock_components/GenericSystem; motor 7 is not
+  driven.
+
+  use_fake_hardware:=true simulates the arm with GenericSystem as well.
+-->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  
+
   <!-- ARGUMENT TO TOGGLE FAKE HARDWARE -->
   <xacro:arg name="use_fake_hardware" default="false"/>
 
-  <!-- JOINT MACRO -->
-  <xacro:macro name="arctos_joint" params="name can_id gear_ratio">
+  <!-- Motor speed and acceleration shared by every arm joint (same as before the switch). -->
+  <xacro:property name="arm_motor_rpm" value="100.0"/>
+  <xacro:property name="arm_acceleration" value="10"/>
+
+  <!--
+    One MKS servo joint.
+      gear_ratio    motor revolutions per joint revolution; negative flips direction
+      min/max_position  joint limits [rad], same as arctos_arm.xacro
+      invert        true if a positive 0xF6 speed makes the encoder count down
+  -->
+  <xacro:macro name="arctos_joint"
+               params="name can_id gear_ratio min_position max_position invert:=false">
     <joint name="${name}">
       <param name="can_id">${can_id}</param>
       <param name="gear_ratio">${gear_ratio}</param>
+      <param name="counts_per_rev">16384</param>
+      <param name="max_velocity">${arm_motor_rpm * 2.0 * pi / 60.0 / fabs(gear_ratio)}</param>
+      <param name="max_motor_rpm">3000</param>
+      <param name="acceleration">${arm_acceleration}</param>
+      <param name="position_offset">0.0</param>
+      <param name="min_position">${min_position}</param>
+      <param name="max_position">${max_position}</param>
+      <param name="invert_speed_direction">${invert}</param>
 
       <command_interface name="position"/>
 
@@ -26,51 +64,55 @@
 
     <ros2_control name="arm" type="system">
       <hardware>
-        <xacro:if value="$(arg use_fake_hardware)">
+        <xacro:if value="${use_fake_hardware}">
           <plugin>mock_components/GenericSystem</plugin>
         </xacro:if>
 
-        <xacro:unless value="$(arg use_fake_hardware)">
-          <plugin>arctos_hardware_interface/ArctosHardwareInterface</plugin>
-          <class_type>arctos_hardware_interface::ArctosHardwareInterface</class_type>
-
+        <xacro:unless value="${use_fake_hardware}">
+          <plugin>actuator_pid_control/ActuatorSystem</plugin>
+          <param name="use_mock_hardware">false</param>
           <param name="can_interface">can0</param>
-          <param name="accel">10</param>
-          <param name="vel">100</param>
+          <param name="reply_timeout_us">4000</param>
+          <param name="max_missed_reads">20</param>
+          <param name="velocity_source">encoder</param>
+          <param name="velocity_filter_hz">30</param>
+          <param name="refresh_cycles">20</param>
+          <param name="release_on_deactivate">false</param>
         </xacro:unless>
       </hardware>
 
-      <!-- JOINT DEFINITIONS -->
-      <xacro:arctos_joint name="X_joint" can_id="1" gear_ratio="13.5"/>
-      <xacro:arctos_joint name="Y_joint" can_id="2" gear_ratio="-150.0"/>
-      <xacro:arctos_joint name="Z_joint" can_id="3" gear_ratio="150.0"/>
-      <xacro:arctos_joint name="A_joint" can_id="4" gear_ratio="48.0"/>
-      <xacro:arctos_joint name="B_joint" can_id="5" gear_ratio="67.82"/>
-      <xacro:arctos_joint name="C_joint" can_id="6" gear_ratio="67.82"/>
-      <xacro:arctos_joint name="Right_jaw_joint" can_id="7" gear_ratio="1"/>
-    <!-- </ros2_control>
+      <xacro:arctos_joint name="X_joint" can_id="1" gear_ratio="13.5"
+                          min_position="${-pi}"   max_position="${pi}"         invert="true"/>
+      <xacro:arctos_joint name="Y_joint" can_id="2" gear_ratio="-150.0"
+                          min_position="-0.96"    max_position="2.18"          invert="true"/>
+      <xacro:arctos_joint name="Z_joint" can_id="3" gear_ratio="150.0"
+                          min_position="${-pi/2}" max_position="${70/180*pi}"  invert="true"/>
+      <xacro:arctos_joint name="A_joint" can_id="4" gear_ratio="48.0"
+                          min_position="${-pi}"   max_position="${pi}"         invert="true"/>
+      <xacro:arctos_joint name="B_joint" can_id="5" gear_ratio="67.82"
+                          min_position="-1.55"    max_position="1.55"          invert="true"/>
+      <xacro:arctos_joint name="C_joint" can_id="6" gear_ratio="67.82"
+                          min_position="${-pi}"   max_position="${pi}"         invert="true"/>
+    </ros2_control>
 
     <ros2_control name="gripper" type="system">
       <hardware>
         <plugin>mock_components/GenericSystem</plugin>
-      </hardware> -->
+      </hardware>
 
-      <!-- <joint name="Right_jaw_joint">
+      <joint name="Right_jaw_joint">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>
         </state_interface>
         <state_interface name="velocity">
           <param name="initial_value">0.0</param>
-        </state_interface>    
-        <state_interface name="effort">
-          <param name="initial_value">0.0</param>
         </state_interface>
-      </joint> -->
+      </joint>
     </ros2_control>
 
   </xacro:macro>
-  
+
   <!-- INSTANTIATE THE MACRO -->
   <xacro:arctos_ros2_control use_fake_hardware="$(arg use_fake_hardware)"/>
 
