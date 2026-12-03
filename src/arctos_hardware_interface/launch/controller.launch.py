@@ -3,7 +3,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo
-from launch.substitutions import Command, LaunchConfiguration, PythonExpression, PathJoinSubstitution
+from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from launch.actions import TimerAction
 from launch_ros.parameter_descriptions import ParameterValue
@@ -24,27 +24,22 @@ def generate_launch_description():
     # the robot is in simulation or not.
     # For example, you might have different controller configurations for
     # simulation and real hardware.
-    # In this case, we will use 'sim_controllers.yaml' for simulation and
-    # 'real_controllers.yaml' for real hardware.
-    # This is done using a PythonExpression to conditionally select the file
-    # based on the value of is_sim.
-    # The file paths are constructed using PathJoinSubstitution to ensure
-    # correct path formatting across different operating systems.
+    # Simulation uses this package's 'sim_controllers.yaml'; real hardware uses
+    # arctos_bringup's 'real_controllers.yaml' (the maintained copy, also used by
+    # arctos_bringup/launch/arctos.launch.py).
+    # A PythonExpression picks the file based on the value of is_sim.
     is_sim = LaunchConfiguration("is_sim")
-    yaml_filename = PythonExpression(
-        [
-            "'sim_controllers.yaml' if '",
-            is_sim,
-            "' == 'true' else 'real_controllers.yaml'",
-        ]
+    sim_yaml = os.path.join(
+        get_package_share_directory("arctos_hardware_interface"), "config", "sim_controllers.yaml"
     )
-    
-    # path for configuration file
-    yaml_path = PathJoinSubstitution(
-        [get_package_share_directory("arctos_hardware_interface"), "config", yaml_filename]
+    real_yaml = os.path.join(
+        get_package_share_directory("arctos_bringup"), "config", "real_controllers.yaml"
     )
-    
-    log_yaml = LogInfo(msg=["yaml: ", yaml_filename])
+    yaml_path = PythonExpression(
+        ["'", sim_yaml, "' if '", is_sim, "' == 'true' else '", real_yaml, "'"]
+    )
+
+    log_yaml = LogInfo(msg=["yaml: ", yaml_path])
 
     # Generate robot description using xacro
     robot_description = ParameterValue(

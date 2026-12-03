@@ -32,6 +32,7 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>
+  <exec_depend>arctos_bringup</exec_depend>
   <!-- <depend>gripper_controllers</depend> -->
 
   <!-- <exec_depend>controller_manager</exec_depend> -->
