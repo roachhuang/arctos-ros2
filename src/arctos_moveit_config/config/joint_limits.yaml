@@ -4,7 +4,10 @@
 
 # You can always specify higher scaling factors (<= 1.0) in your motion requests.  # Increase the values below to 1.0 to always move at maximum speed.
 
-default_velocity_scaling_factor: 0.1
+# 0.05 keeps planned speeds inside the velocity clamps of the real arm
+# (arctos.ros2_control.xacro: X/A/B/C 1.5, Y/Z 0.5 rad/s), with headroom for the
+# position loop's correction. At 0.1, X would be planned at 1.5 rad/s, the clamp itself.
+default_velocity_scaling_factor: 0.05
 default_acceleration_scaling_factor: 0.1
 
 joint_limits:

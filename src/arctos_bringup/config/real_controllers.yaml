@@ -1,6 +1,8 @@
 controller_manager:
   ros__parameters:
-    update_rate: 10 # Hz
+    # 100 Hz is the rate the arm gains were tuned at. One cycle polls all six servos
+    # (0x31 read + 0xF6 write, about 4.8 ms at 500 kbit/s).
+    update_rate: 100 # Hz
     use_sim_time: false
 
     arm_controller:
@@ -22,13 +24,26 @@ arm_controller:
       - B_joint
       - C_joint
 
+    # Velocity command: the trajectory controller closes the position loop
+    #   cmd = ff_velocity_scale * desired_velocity + p * position_error
+    # and the servos run their own speed loop. This is the same law pid_controller
+    # used during tuning, so the gains below are copied from
+    # actuator_pid_control/config/arctos_pid.yaml (feedforward_gain -> ff_velocity_scale).
+    # i = 0 on every joint: the servos hold against gravity, an integral only wound up.
     command_interfaces:
-      - position
+      - velocity
 
     state_interfaces:
       - position
-      # - velocity
-      # - effort
+      - velocity
+
+    gains:
+      X_joint: {p: 10.0, i: 0.0, d: 0.0, ff_velocity_scale: 0.90}
+      Y_joint: {p: 5.0,  i: 0.0, d: 0.0, ff_velocity_scale: 0.98}
+      Z_joint: {p: 6.0,  i: 0.0, d: 0.0, ff_velocity_scale: 0.98}
+      A_joint: {p: 8.0,  i: 0.0, d: 0.0, ff_velocity_scale: 0.95}
+      B_joint: {p: 8.0,  i: 0.0, d: 0.0, ff_velocity_scale: 0.95}
+      C_joint: {p: 8.0,  i: 0.0, d: 0.0, ff_velocity_scale: 0.96}
 
     action_monitor_rate: 20.0
 
