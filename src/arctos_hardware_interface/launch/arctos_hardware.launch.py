@@ -6,10 +6,9 @@ import os
 def generate_launch_description():
     # Path to the configuration YAML
     config_file = os.path.join(
-        get_package_share_directory('arctos_hardware_interface'),
+        get_package_share_directory('arctos_bringup'),
         'config',
-        # 'arctos_hardware_config.yaml'
-        'real_controllers.yaml'  # Use real controllers for hardware interface
+        'real_controllers.yaml'
     )
 
     return LaunchDescription([
