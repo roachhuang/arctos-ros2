@@ -1,0 +1,61 @@
+# Cascaded position -> velocity PID for an MKS SERVO42D / 57D, using chainable controllers.
+#
+#   reference --> [position_pid] --velocity_pid/joint1/velocity--> [velocity_pid] --velocity--> MKS 0xF6
+#                     ^ joint1/position, joint1/velocity               ^ joint1/velocity
+#
+# position_pid (outer, slow): its command interface is the REFERENCE interface
+#   exported by velocity_pid, so dof_names points at "velocity_pid/joint1" while
+#   reference_and_state_dof_names points at the real joint it measures.
+# velocity_pid (inner): output = velocity_reference (feedforward_gain 1) + PI(velocity error).
+#   The servo's own speed loop does the fast work. This loop removes what it misses
+#   (slip under load, the 1 RPM command resolution, gearbox friction).
+#
+# Tune the inner loop first (see README), then the outer.
+
+controller_manager:
+  ros__parameters:
+    update_rate: 200  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    velocity_pid:
+      type: pid_controller/PidController
+
+    position_pid:
+      type: pid_controller/PidController
+
+velocity_pid:
+  ros__parameters:
+    dof_names: [joint1]
+    command_interface: velocity
+    reference_and_state_interfaces: [velocity]
+    enable_feedforward: true
+    reset_commands_at_deactivation: true
+    gains:
+      joint1:
+        p: 0.5     # (rad/s) / (rad/s)
+        i: 20.0    # (rad/s) / rad
+        d: 0.0
+        feedforward_gain: 1.0  # pass the velocity reference straight through
+        u_clamp_max: 3.0   # rad/s correction on top of the reference
+        u_clamp_min: -3.0
+        antiwindup_strategy: conditional_integration
+
+position_pid:
+  ros__parameters:
+    dof_names: [velocity_pid/joint1]
+    reference_and_state_dof_names: [joint1]
+    command_interface: velocity
+    reference_and_state_interfaces: [position, velocity]
+    enable_feedforward: true
+    gains:
+      # Keyed by dof_names, hence the "velocity_pid/joint1" key.
+      velocity_pid/joint1:
+        p: 10.0    # (rad/s) / rad -> outer bandwidth ~10 rad/s
+        i: 0.0
+        d: 0.0
+        feedforward_gain: 1.0  # reference velocity (values_dot) goes straight to the inner loop
+        u_clamp_max: 6.0   # rad/s velocity reference limit
+        u_clamp_min: -6.0
+        antiwindup_strategy: conditional_integration

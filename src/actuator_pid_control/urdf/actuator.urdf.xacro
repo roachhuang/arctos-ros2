@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<!--
+  Single-servo test bench: a fixed base and one revolute output joint ("joint1")
+  driven by an MKS SERVO42D / 57D through ActuatorSystem. Copy the <ros2_control>
+  block into your own robot to control more joints (one <joint> per servo, each
+  with a unique can_id).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="servo_bench">
+
+  <xacro:arg name="use_mock_hardware" default="true"/>
+  <xacro:arg name="can_interface" default="can0"/>
+  <xacro:arg name="can_id" default="1"/>
+  <!-- Motor revolutions per joint revolution; negative flips the joint direction. -->
+  <xacro:arg name="gear_ratio" default="1.0"/>
+  <xacro:arg name="max_velocity" default="6.0"/>
+  <!-- MKS acc byte 0..255: 0 = no ramp (best for PID); raise it if the motor stalls on steps. -->
+  <xacro:arg name="acceleration" default="0"/>
+  <xacro:arg name="invert_speed_direction" default="false"/>
+
+  <link name="base_link">
+    <visual>
+      <geometry><box size="0.042 0.042 0.04"/></geometry>
+      <origin xyz="0 0 0.02"/>
+      <material name="grey"><color rgba="0.3 0.3 0.3 1"/></material>
+    </visual>
+  </link>
+
+  <link name="output_link">
+    <visual>
+      <geometry><box size="0.15 0.02 0.01"/></geometry>
+      <origin xyz="0.075 0 0"/>
+      <material name="orange"><color rgba="1.0 0.5 0.0 1"/></material>
+    </visual>
+  </link>
+
+  <joint name="joint1" type="continuous">
+    <parent link="base_link"/>
+    <child link="output_link"/>
+    <origin xyz="0 0 0.05"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <ros2_control name="ServoBench" type="system">
+    <hardware>
+      <plugin>actuator_pid_control/ActuatorSystem</plugin>
+      <param name="use_mock_hardware">$(arg use_mock_hardware)</param>
+      <param name="can_interface">$(arg can_interface)</param>
+      <param name="reply_timeout_us">3000</param>
+      <param name="max_missed_reads">20</param>
+      <!-- encoder: differentiate 0x31 (no extra traffic); speed_register: query 0x32 too. -->
+      <param name="velocity_source">encoder</param>
+      <param name="velocity_filter_hz">30</param>
+      <param name="refresh_cycles">20</param>
+      <!-- false: stop and keep holding torque on deactivate; true: also disable (motor free). -->
+      <param name="release_on_deactivate">false</param>
+      <!-- Simulated servo, used only when use_mock_hardware is true. -->
+      <param name="mock_velocity_time_constant">0.01</param>
+      <param name="mock_speed_ratio">0.9</param>
+      <param name="mock_quantize">true</param>
+    </hardware>
+    <joint name="joint1">
+      <param name="can_id">$(arg can_id)</param>
+      <param name="gear_ratio">$(arg gear_ratio)</param>
+      <param name="counts_per_rev">16384</param>
+      <param name="max_velocity">$(arg max_velocity)</param>
+      <param name="max_motor_rpm">3000</param>
+      <param name="acceleration">$(arg acceleration)</param>
+      <param name="position_offset">0.0</param>
+      <param name="invert_speed_direction">$(arg invert_speed_direction)</param>
+      <command_interface name="velocity"/>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+</robot>

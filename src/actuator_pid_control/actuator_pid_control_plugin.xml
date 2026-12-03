@@ -1,0 +1,10 @@
+<library path="actuator_pid_control">
+  <class name="actuator_pid_control/ActuatorSystem"
+         type="actuator_pid_control::ActuatorSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      PID-ready servo system: MKS SERVO42D / 57D over SocketCAN, or a simulated motor
+      when use_mock_hardware is true.
+    </description>
+  </class>
+</library>
