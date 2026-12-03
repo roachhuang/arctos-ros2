@@ -337,18 +337,18 @@ ros2 param set /reference_generator waveform none   # stop: holds at the current
 with the arm stretched out horizontally, the worst case for gravity: gains stable there are
 stable everywhere.
 
-**Tuned gains** (real arm, 2026-12-03, ±0.1 rad square wave, d = 0, feedforward 1.0), already in
-`config/arctos_pid.yaml`:
+**Tuned gains** (real arm, 2026-12-03, d = 0), already in `config/arctos_pid.yaml`. Steps are a
+±0.1 rad square wave; tracking is a ±0.1 rad, 4 s sine (peak 0.16 rad/s):
 
-| Joint | p | i | Overshoot | Settle (2 %) | Residual |
-|---|---|---|---|---|---|
-| X | 10 | 3 | 3.5 mrad | 367 ms | 1.4 mrad |
-| Y | 5 | 0 | 0 | 753 ms (640 down / 870 up) | 0.05 mrad |
-| Z | 6 | 0 | 1.5 mrad | 620 ms | 0.05 mrad |
-| A | 8 | 0 | 1.4 mrad | 385 ms | 0.14 mrad |
-| B, C | 8 | 0 | 0.2–0.3 mrad | 410 ms | 0.05–0.08 mrad |
+| Joint | p | i | ff | Step overshoot | Step settle (2 %) | Step residual | Sine RMS (ff = 1 → tuned) |
+|---|---|---|---|---|---|---|---|
+| X | 10 | 0 | 0.90 | 2.5 mrad | 395 ms | 0.58 mrad | 1.37 → 0.92 mrad |
+| Y | 5 | 0 | 0.98 | 0 | 753 ms (640 down / 870 up) | 0.05 mrad | 0.58 → 0.38 mrad |
+| Z | 6 | 0 | 0.98 | 1.5 mrad | 620 ms | 0.05 mrad | 0.47 → 0.32 mrad |
+| A | 8 | 0 | 0.95 | 1.4 mrad | 385 ms | 0.14 mrad | 1.28 → 1.10 mrad |
+| B | 8 | 0 | 0.95 | 0.3 mrad | 410 ms | 0.08 mrad | 0.90 → 0.60 mrad |
+| C | 8 | 0 | 0.96 | 0.2 mrad | 410 ms | 0.05 mrad | (≈ B) → 0.47 mrad |
 
-Y also tracks a ±0.1 rad, 4 s sine with 0.58 mrad RMS error (1.26 max), the same up and down.
 Z and Y were tuned in a compact pose, not stretched out; recheck them with the arm extended or
 loaded before relying on them there.
 
@@ -358,6 +358,10 @@ What the tuning showed:
   so the joint is a pure integrator: P alone reaches zero error. The I term only winds up during
   moves and unwinds slowly (B: 1373 ms and 3.5 mrad residual with i = 2, 410 ms and 0.08 mrad
   with i = 0).
+- **Feedforward slightly below 1.** With ff = 1 every joint led a sine by 0.3–1.1 mrad (the
+  servos move a little faster than the commanded RPM). Tune it on a sine, not on steps (a square
+  wave has zero reference velocity): if the error is negative while moving up and positive while
+  moving down, lower ff; roughly ff ≈ 1 − p · |mean error| / mean |speed|.
 - **d stays 0.** Overshoot here comes from the servo's fixed deceleration ramp (acc byte) and the
   arm's weight, not from loop oscillation; lowering p fixes it without amplifying encoder noise.
 - **More p does not mean faster.** Speed is bound by `max_velocity` and the acc byte. Past that,
