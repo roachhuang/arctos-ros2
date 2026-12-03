@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- PlotJuggler layout for the cascade: outer position loop, inner velocity loop, velocity command. -->
+<root>
+ <tabbed_widget parent="main_window" name="Main Window">
+  <Tab containers="1" tab_name="cascade">
+   <Container>
+    <DockSplitter orientation="-" sizes="0.34;0.33;0.33" count="3">
+     <DockArea name="Outer: position [rad]">
+      <plot mode="TimeSeries" style="Lines" flip_x="false" flip_y="false">
+       <range left="0" right="10" top="1" bottom="-1"/>
+       <limitY/>
+       <curve name="/position_pid/controller_state/dof_states[0]/reference" color="#1f77b4"/>
+       <curve name="/position_pid/controller_state/dof_states[0]/feedback" color="#d62728"/>
+      </plot>
+     </DockArea>
+     <DockArea name="Inner: velocity [rad/s]">
+      <plot mode="TimeSeries" style="Lines" flip_x="false" flip_y="false">
+       <range left="0" right="10" top="1" bottom="-1"/>
+       <limitY/>
+       <curve name="/velocity_pid/controller_state/dof_states[0]/reference" color="#1f77b4"/>
+       <curve name="/velocity_pid/controller_state/dof_states[0]/feedback" color="#d62728"/>
+      </plot>
+     </DockArea>
+     <DockArea name="Velocity command / measured [rad/s]">
+      <plot mode="TimeSeries" style="Lines" flip_x="false" flip_y="false">
+       <range left="0" right="10" top="1" bottom="-1"/>
+       <limitY/>
+       <curve name="/velocity_pid/controller_state/dof_states[0]/output" color="#2ca02c"/>
+       <curve name="/joint_states/joint1/velocity" color="#9467bd"/>
+      </plot>
+     </DockArea>
+    </DockSplitter>
+   </Container>
+  </Tab>
+  <currentTabIndex index="0"/>
+ </tabbed_widget>
+ <use_relative_time_offset enabled="1"/>
+ <Plugins>
+  <plugin ID="DataLoad CSV"/>
+  <plugin ID="DataLoad ROS2 bags"/>
+  <plugin ID="ROS2 Topic Subscriber">
+   <use_header_stamp value="false"/>
+   <discard_large_arrays value="true"/>
+   <max_array_size value="100"/>
+   <boolean_strings_to_number value="true"/>
+   <remove_suffix_from_strings value="true"/>
+   <selected_topics value="/position_pid/controller_state;/velocity_pid/controller_state;/joint_states"/>
+  </plugin>
+ </Plugins>
+ <previouslyLoaded_Streamer name="ROS2 Topic Subscriber"/>
+</root>

@@ -1,0 +1,42 @@
+# Position PID for an MKS SERVO42D / 57D: joint1/position -> PID -> joint1/velocity
+#
+#   reference (rad, rad/s) --> [position_pid] --velocity--> MKS speed mode (0xF6)
+#                                 ^      ^
+#                        position |      | velocity
+#
+# The MKS servos have no torque/current command over CAN, so the PID output is a
+# velocity command to the servo's internal FOC speed loop. Units: p [1/s], i [1/s^2].
+#
+# Starting gains are tuned for the mock servo at 200 Hz. On real hardware, halve
+# them first and tune up (see README "Tuning procedure").
+
+controller_manager:
+  ros__parameters:
+    update_rate: 200  # Hz. Each MKS reply takes ~1 ms on a 500 kbit/s bus.
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    position_pid:
+      type: pid_controller/PidController
+
+position_pid:
+  ros__parameters:
+    dof_names: [joint1]
+    command_interface: velocity
+    # The second entry (velocity) is the derivative of the first. It gives:
+    #  - velocity feedforward: values_dot * feedforward_gain is added to the output
+    #  - a D term on (reference_dot - measured velocity), with no derivative kick on steps
+    reference_and_state_interfaces: [position, velocity]
+    enable_feedforward: true
+    reset_commands_at_deactivation: true
+    gains:
+      joint1:
+        p: 20.0    # (rad/s) / rad
+        i: 10.0    # (rad/s) / (rad*s)
+        d: 0.0     # usually not needed: the servo's speed loop already damps
+        feedforward_gain: 1.0  # track reference velocity (sine/trajectories) without lag
+        u_clamp_max: 6.0   # rad/s, PID part only. The driver also clamps to max_velocity.
+        u_clamp_min: -6.0
+        antiwindup_strategy: conditional_integration
+        angle_wraparound: false
