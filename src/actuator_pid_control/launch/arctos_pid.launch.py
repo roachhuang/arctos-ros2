@@ -2,8 +2,9 @@
 
 Starts robot_state_publisher (Arctos kinematics), controller_manager with all six
 MKS servos, the joint_state_broadcaster, and the PID controller of the selected
-joint. Servos whose controller is not running are held at zero speed. Optionally
-starts a reference generator, PlotJuggler, rqt_reconfigure and RViz.
+joint (or all six), a reference generator aimed at that joint (X for joint:=all), and
+optionally PlotJuggler, rqt_reconfigure and RViz. Servos whose controller is not
+running are held at zero speed.
 
 Examples:
     # Simulated arm, tune the base joint with a 0.2 rad square wave
@@ -12,8 +13,10 @@ Examples:
     # Real arm, shoulder joint, hold position only (no reference)
     ros2 launch actuator_pid_control arctos_pid.launch.py joint:=Y use_mock_hardware:=false
 
-    # All six PIDs at once (after tuning), no test signal
-    ros2 launch actuator_pid_control arctos_pid.launch.py joint:=all
+    # All six PIDs at once; tune joint after joint without relaunching
+    ros2 launch actuator_pid_control arctos_pid.launch.py joint:=all use_mock_hardware:=false
+    ros2 param set /reference_generator controller y_pid    # only while waveform is none
+    ros2 param set /reference_generator joint Y_joint
 """
 
 import os
@@ -89,14 +92,15 @@ def launch_setup(context):
              condition=IfCondition(LaunchConfiguration('gui'))),
         Node(package='rviz2', executable='rviz2', condition=IfCondition(LaunchConfiguration('rviz'))),
     ]
-    if len(joints) == 1:
-        nodes.append(Node(
-            package=PKG, executable='reference_generator.py', output='screen',
-            parameters=[{'controller': controllers[0],
-                         'joint': f'{joints[0]}_joint',
-                         'waveform': LaunchConfiguration('reference'),
-                         'amplitude': ParameterValue(LaunchConfiguration('amplitude'), value_type=float),
-                         'period': ParameterValue(LaunchConfiguration('period'), value_type=float)}]))
+    # One generator, aimed at the first joint (X for joint:=all). With joint:=all, move it to
+    # another joint at runtime: waveform none, then set its controller and joint parameters.
+    nodes.append(Node(
+        package=PKG, executable='reference_generator.py', output='screen',
+        parameters=[{'controller': controllers[0],
+                     'joint': f'{joints[0]}_joint',
+                     'waveform': LaunchConfiguration('reference'),
+                     'amplitude': ParameterValue(LaunchConfiguration('amplitude'), value_type=float),
+                     'period': ParameterValue(LaunchConfiguration('period'), value_type=float)}]))
     return nodes
 
 

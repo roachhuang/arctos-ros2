@@ -321,7 +321,7 @@ ros2 launch actuator_pid_control arctos_pid.launch.py joint:=X                  
 ros2 launch actuator_pid_control arctos_pid.launch.py joint:=X use_mock_hardware:=false
 ros2 launch actuator_pid_control arctos_pid.launch.py joint:=X reference:=square amplitude:=0.1
 
-# all six PIDs together (after tuning); no test signal
+# all six PIDs together; the generator starts on X and can be moved to any joint (see below)
 ros2 launch actuator_pid_control arctos_pid.launch.py joint:=all
 ```
 
@@ -371,6 +371,60 @@ What the tuning showed:
   0.1 s late at 1 RPM. On X (13.5:1, 1 RPM = 7.8 mrad/s at the joint) this gives a ±0.5 mrad
   limit cycle at any useful p; it was accepted. Higher p makes it worse (p = 15 hunted 4 mrad).
   `error_deadband` does not help: it only stops integration, P still acts.
+
+### Sine tuning procedure (all joints, one launch)
+
+Steps (square wave) set **p** and **i**; a sine sets **feedforward_gain**, which steps cannot
+show because a square wave has zero reference velocity. Do the step tuning first, then this.
+Tune the joints in turn (X, A, B, C, Z, Y) from **one launch**: every controller runs, the
+untuned joints hold, and the reference generator is moved from joint to joint. Below, `J` is
+the joint letter and `j` the same letter in lower case (`/y_pid`, `gains.Y_joint`).
+
+1. **Launch once** on the real arm, standing clear of the arm's swing. PlotJuggler opens with
+   one tab per joint; the generator starts on X, stopped:
+   ```bash
+   ros2 launch actuator_pid_control arctos_pid.launch.py joint:=all use_mock_hardware:=false
+   ros2 param set /reference_generator amplitude 0.1     # rad
+   ros2 param set /reference_generator period 4.0        # s, peak speed 0.16 rad/s
+   ```
+2. **Aim the generator at joint J.** This is only accepted while the waveform is `none`, and a
+   waveform only starts if the controller reports that joint, so a half-done switch cannot move
+   the wrong joint:
+   ```bash
+   ros2 param set /reference_generator controller j_pid
+   ros2 param set /reference_generator joint J_joint
+   ```
+3. **Run a sine for three periods (about 12 s), then stop.** Stopping holds the joint where it is:
+   ```bash
+   ros2 param set /reference_generator waveform sine
+   ros2 param set /reference_generator waveform none
+   ```
+4. **Read the Error plot** on the joint's PlotJuggler tab over the last two periods:
+   - **Bias:** error negative while the joint moves up and positive while it moves down means
+     the joint leads the reference, so lower ff. The opposite sign means it lags, so raise ff.
+   - **Size:** the peak-to-peak error, after removing the bias.
+5. **Adjust one gain per run and repeat steps 3–4:**
+   - **ff:** first guess `ff = 1 − p · |mean error| / mean speed` (mean speed ≈ 0.1 rad/s
+     here), then steps of 0.01–0.02:
+     ```bash
+     ros2 param set /j_pid gains.J_joint.feedforward_gain 0.95
+     ```
+   - **p:** keep the step-tuned value. Change it only if the error stays large with zero bias,
+     and then rerun a square wave (`waveform square`), so step overshoot does not come back.
+   - **i, d:** leave at 0.
+6. **Stop when** the bias is gone (error centred on zero in both directions) and one more
+   0.01 step in either direction makes it worse. That is the best value. What remains is the
+   whole-RPM ripple, which gains cannot remove (largest on low gear ratios such as X and A).
+   Write the value down.
+7. **Next joint:** back to step 2. The joint you just tuned keeps its new gains live.
+
+When all six are done, **save** the values in `config/arctos_pid.yaml` (`gains.J_joint.
+feedforward_gain`, and `p` if changed) with a one-line comment giving each result, then
+rebuild, because the launch reads the installed copy:
+```bash
+cd ~/projects/arctos-ros2 && colcon build --packages-select actuator_pid_control
+```
+At the next launch, confirm: `ros2 param get /j_pid gains.J_joint.feedforward_gain`.
 
 **Bus load:** six servos read every cycle is about 4.8 ms at 500 kbit/s, hence 100 Hz. At
 1 Mbit/s (servo `CanRate` 1M) you can try `update_rate: 200`.
