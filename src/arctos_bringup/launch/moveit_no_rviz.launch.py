@@ -1,6 +1,6 @@
 import os
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.substitutions import Command, LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
@@ -25,7 +25,7 @@ def generate_launch_description():
     controller_yaml = os.path.join(
         get_package_share_directory('arctos_bringup'),
         'config',
-        'ros2_controllers.yaml'
+        'real_controllers.yaml'
     )
 
     robot_state_publisher_node = Node(
@@ -62,11 +62,13 @@ def generate_launch_description():
         arguments=['gripper_controller', '--controller-manager-timeout', '60'],
     )
 
-    moveit_include = PythonLaunchDescriptionSource(
-        os.path.join(
-            get_package_share_directory('arctos_moveit_config'),
-            'launch',
-            'move_group.launch.py',
+    moveit_include = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                get_package_share_directory('arctos_moveit_config'),
+                'launch',
+                'move_group.launch.py',
+            )
         )
     )
 

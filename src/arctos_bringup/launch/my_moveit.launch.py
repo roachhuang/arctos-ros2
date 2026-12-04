@@ -35,7 +35,7 @@ def generate_launch_description():
     yaml_path = os.path.join(
         get_package_share_directory("arctos_bringup"),
         "config",
-        "ros2_controllers.yaml"
+        "real_controllers.yaml"
     )
 
     static_tf = Node(

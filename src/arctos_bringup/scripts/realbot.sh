@@ -1,29 +1,28 @@
 #!/bin/bash
-# Single script to launch the myCobot with Gazebo and ROS 2 Controllers
+# Launch the real Arctos arm: ros2_control over CAN, MoveIt, RViz and the Alexa interface.
+#
+# Usage: realbot.sh [launch args...]
+#   realbot.sh                      everything
+#   realbot.sh use_remote:=false    without the task server / Alexa interface
+#   realbot.sh use_rviz:=false      headless
+#
+# Ctrl-C stops the launch normally, so the hardware interface can stop the servos.
+# Before launching: servos powered, arm in its zero pose (encoders zero at power-up).
 
-# https://github.com/automaticaddison/mycobot_ros2/tree/main
-# launch 3 files: gz.launch.py, display.launch.py, and load_ros2_controllers.launch.py 
-cleanup() {
-    echo "Cleaning up..."
-    sleep 5.0
-    sudo pkill -9 -f "ros2|gazebo|gz|nav2|amcl|bt_navigator|nav_to_pose|rviz2|assisted_teleop|cmd_vel_relay|robot_state_publisher|joint_state_publisher|mongod|move_to_free|mqtt|autodock|cliff_detection|moveit|move_group|basic_navigator"
-}
+WS="$(cd "$(dirname "$(readlink -f "$0")")" && while [ "$PWD" != / ] && [ ! -d install ]; do cd ..; done; pwd)"
+source /opt/ros/jazzy/setup.bash
+if [ -f "$WS/install/setup.bash" ]; then
+    source "$WS/install/setup.bash"
+else
+    echo "Workspace install/ not found (looked up from $0). Build it first." >&2
+    exit 1
+fi
 
-# Set up cleanup trap
-trap 'cleanup' SIGINT SIGTERM
+if ! ip link show can0 2>/dev/null | grep -q "state UP"; then
+    echo "can0 is not up. Bring it up first:" >&2
+    echo "  sudo ip link set can0 up type can bitrate 500000" >&2
+    exit 1
+fi
 
 echo "Launching real robot..."
-ros2 launch arctos_bringup real_robot.launch.py \
-    is_sim:=false \
-    # load_controllers:=true \
-    # world_file:=empty_world.world \
-    # use_camera:=true \
-    # use_rviz:=true \
-    # use_robot_state_pub:=true \
-    # x:=0.0 \
-    # y:=0.0 \
-    # z:=0.03 \
-    # roll:=0.0 \
-    # pitch:=0.0 \
-    # yaw:=0.0
-    
+exec ros2 launch arctos_bringup real_robot.launch.py is_sim:=false "$@"

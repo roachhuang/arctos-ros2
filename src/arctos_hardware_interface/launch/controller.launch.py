@@ -2,8 +2,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, LogInfo
-from launch.substitutions import Command, LaunchConfiguration, PythonExpression
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch.actions import TimerAction
 from launch_ros.parameter_descriptions import ParameterValue
@@ -17,29 +17,13 @@ def generate_launch_description():
         default_value="true",
         description="Set to true if running in simulation",
     )
-    # to acces the param that were declared with DeclareLaunchArgument!!!
-    # This allows us to use the value of is_sim in the xacro command and yaml
-    # file selection
-    # This is useful for selecting different configurations based on whether
-    # the robot is in simulation or not.
-    # For example, you might have different controller configurations for
-    # simulation and real hardware.
-    # Simulation uses this package's 'sim_controllers.yaml'; real hardware uses
-    # arctos_bringup's 'real_controllers.yaml' (the maintained copy, also used by
-    # arctos_bringup/launch/arctos.launch.py).
-    # A PythonExpression picks the file based on the value of is_sim.
+    # is_sim selects the URDF variant and sim time. The controller manager below only
+    # runs on real hardware (in simulation Gazebo provides it), and loads
+    # arctos_bringup's real_controllers.yaml, the single maintained controller config.
     is_sim = LaunchConfiguration("is_sim")
-    sim_yaml = os.path.join(
-        get_package_share_directory("arctos_hardware_interface"), "config", "sim_controllers.yaml"
-    )
-    real_yaml = os.path.join(
+    yaml_path = os.path.join(
         get_package_share_directory("arctos_bringup"), "config", "real_controllers.yaml"
     )
-    yaml_path = PythonExpression(
-        ["'", sim_yaml, "' if '", is_sim, "' == 'true' else '", real_yaml, "'"]
-    )
-
-    log_yaml = LogInfo(msg=["yaml: ", yaml_path])
 
     # Generate robot description using xacro
     robot_description = ParameterValue(
