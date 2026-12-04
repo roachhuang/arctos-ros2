@@ -9,7 +9,7 @@ import os
 def generate_launch_description():
     urdf_path = os.path.join(get_package_share_directory('arctos_description'), 'urdf', 'arctos.urdf.xacro')
     rviz_config_path = os.path.join(get_package_share_directory('arctos_description'), 'rviz', 'default.rviz')
-    controllers_config = os.path.join(get_package_share_directory('arctos_bringup'), 'config', 'ros2_controllers.yaml')
+    controllers_config = os.path.join(get_package_share_directory('arctos_bringup'), 'config', 'real_controllers.yaml')
     
     robot_description = ParameterValue(Command(['xacro ', urdf_path, ' use_fake_hardware:=true']), value_type=str)
     
