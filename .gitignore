@@ -22,8 +22,9 @@ Thumbs.db
 # Log files
 *.log
 
-# Temporary files
+# Temporary files and local backups
 *~
 *.tmp
+*.bak
 logs/
 tensorboard_logs/

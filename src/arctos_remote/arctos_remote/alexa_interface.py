@@ -19,7 +19,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 # add import the action message, to intface btw alexa.action and ros2
-from ros2_fndm_interface.action import Alexa
+from arctos_interfaces.action import Alexa
 import threading
 
 # This is a simple Alexa skill that interacts with a ROS2 action server.

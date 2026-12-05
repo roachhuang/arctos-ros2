@@ -3,9 +3,9 @@
 <package format="3">
   <name>arctos_bringup</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Bringup for the Arctos arm: real-robot and Gazebo launch files, the ros2_control controller config (real_controllers.yaml) and the realbot.sh / gz.sh scripts.</description>
   <maintainer email="giraftw2002@gmail.com">roach</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   

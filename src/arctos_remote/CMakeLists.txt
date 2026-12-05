@@ -11,7 +11,7 @@ find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(rclcpp_action REQUIRED)
-find_package(arctos_fndm_interface REQUIRED)
+find_package(arctos_interfaces REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
 find_package(rclpy REQUIRED)
 
@@ -20,7 +20,7 @@ set(dependencies
 rclcpp
 rclcpp_action
 rclcpp_components
-arctos_fndm_interface
+arctos_interfaces
 moveit_ros_planning_interface
 rclpy   # added so Python dependency is exported
 )

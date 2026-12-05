@@ -3,9 +3,9 @@
 <package format="3">
   <name>arctos_description</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>URDF/xacro model, meshes and ros2_control description of the Arctos arm and gripper, with RViz and Gazebo Sim display launches.</description>
   <maintainer email="giraftw2002@gmail.com">roach</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
