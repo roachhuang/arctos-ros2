@@ -19,6 +19,7 @@ src/
                             MTC pick-and-place demo, RL training
 docs/
 ├── pid.md                  how the arm's PID control works
+├── control_loops_2026-12-03.pdf   before/after diagram of the control loops (snapshot)
 ├── setup.md                hardware prerequisites and setup notes
 └── notes/                  git, ROS 2 actions, ros2_control, Raspberry Pi notes
 ```
