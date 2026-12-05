@@ -1,7 +1,7 @@
 /**
  * @file task_server.cpp
  * @brief Action server /task_server (arctos_interfaces/action/Alexa) that moves the arm to
- * a named pose with MoveIt: task 0 = home pose, task 1 = standby (all joints zero).
+ * a named pose with MoveIt: task 0 = home, task 1 = standby; both are all joints zero.
  *
  * Every goal ends in succeed, abort or canceled, so clients waiting for a result never hang.
  */
@@ -152,10 +152,8 @@ private:
         std::vector<double> arm_joint_goal;
         switch (goal_handle->get_goal()->task_number)
         {
-        case 0:
-            arm_joint_goal = {0.0, -1.37, 1.29, 0.0, -1.57, 0.0};
-            break;
-        case 1:
+        case 0:  // home
+        case 1:  // standby
             arm_joint_goal = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
             break;
         default:
