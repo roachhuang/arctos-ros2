@@ -13,6 +13,7 @@ find_package(rclcpp_components REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(arctos_interfaces REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
+find_package(moveit_msgs REQUIRED)
 find_package(rclpy REQUIRED)
 
 # set dependencies
@@ -22,6 +23,7 @@ rclcpp_action
 rclcpp_components
 arctos_interfaces
 moveit_ros_planning_interface
+moveit_msgs
 rclpy   # added so Python dependency is exported
 )
 

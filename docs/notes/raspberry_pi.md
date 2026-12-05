@@ -68,11 +68,10 @@ STEP 4:
 ros2 node list
 ros2 run rviz2 rviz2 -d /home/roach/ros2_ws/src/arctos/arctos_description/rviz/default.rviz
 
-the above steps 1-3 is equivalent to ros2 launch arctos_bringup arctos.launch.py
-
-step 1-4 is here:
-    ros2 launch arctos_bringup my_moveit.launch.py |grep Arctos
-    ros2 launch arctos_bringup my_moveit.launch.xml use_fake_hardware:=false 
+steps 1-4 (plus RViz) are what realbot.sh does:
+    src/arctos_bringup/scripts/realbot.sh
+    (same as: ros2 launch arctos_bringup real_robot.launch.py is_sim:=false)
+simulation: src/arctos_bringup/scripts/gz.sh
 
 add custom msg pkg - arctos_interfaces
     ros2 interface show arctos_interfaces/msg/PoseCommand
@@ -111,5 +110,4 @@ ros2 control list_hardware_components
 ros2 topic echo /joint_states
 ros2 topic list | grep arm_controller
 
-ros2 launch arctos_bringup ros2_control.launch.py \
-  --ros-args --log-level arctos_hardware_interface:=debug
+ros2 launch arctos_bringup controller.launch.py is_sim:=false   # ros2_control only, no MoveIt

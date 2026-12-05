@@ -82,8 +82,8 @@
 This file gives concise, actionable guidance for AI coding agents working in this repository. Keep answers specific, reference files, and prefer minimal, testable changes.
 
 **Architecture Overview**
-- **ROS2 multi-package workspace:** key packages include [arctos_bringup](arctos_bringup), [arctos_description](arctos_description), [arctos_hardware_interface](arctos_hardware_interface), [arctos_moveit_config](arctos_moveit_config), [arctos_interfaces](arctos_interfaces).
-- **Hardware & controllers:** the bridge between robot and ROS is in [src/arctos_hardware_interface/src/arctos_hardware_interface.cpp](src/arctos_hardware_interface/src/arctos_hardware_interface.cpp) and controller YAMLs in [src/arctos_bringup/config/ros2_controllers.yaml](src/arctos_bringup/config/ros2_controllers.yaml) and [src/arctos_bringup/config/real_controllers.yaml](src/arctos_bringup/config/real_controllers.yaml).
+- **ROS2 multi-package workspace:** key packages include [arctos_bringup](arctos_bringup), [arctos_description](arctos_description), [actuator_pid_control](src/actuator_pid_control), [arctos_moveit_config](src/arctos_moveit_config), [arctos_interfaces](src/arctos_interfaces), [arctos_remote](src/arctos_remote); examples and experiments live under [src/experimental](src/experimental).
+- **Hardware & controllers:** the MKS servo CAN driver is the `ActuatorSystem` ros2_control plugin in [src/actuator_pid_control](src/actuator_pid_control); the one controller config is [src/arctos_bringup/config/real_controllers.yaml](src/arctos_bringup/config/real_controllers.yaml).
 - **Simulation integration:** Gazebo and MoveIt are wired via launch files in [src/arctos_bringup/launch](src/arctos_bringup/launch) and [src/arctos_description/launch](src/arctos_description/launch). Use these to reproduce runtime behaviors.
 
 **How components communicate**
@@ -94,8 +94,8 @@ This file gives concise, actionable guidance for AI coding agents working in thi
 **Developer workflows (commands & tips)**
 - Build: `colcon build --packages-select <pkg>`; use `--symlink-install` during development.
 - Source environment: `source install/setup.bash` (always after build).
-- Launch the robot stack (sim): `ros2 launch arctos_bringup sim_robot.launch.py` or `ros2 launch arctos_bringup arctos.launch.py` for full bringup.
-- Launch MoveIt: `ros2 launch arctos_bringup my_moveit.launch.py` (see variants in launch folder).
+- Launch the real arm: `src/arctos_bringup/scripts/realbot.sh` (`real_robot.launch.py`: ros2_control, MoveIt, RViz).
+- Launch the simulation: `src/arctos_bringup/scripts/gz.sh` (`sim_robot.launch.py`: Gazebo Sim, MoveIt, RViz).
 - Run a specific node: `ros2 run <package> <executable>` — for C++ nodes look in package CMakeLists.txt and src/ for executable names.
 
 **Repository conventions & patterns**
@@ -105,9 +105,9 @@ This file gives concise, actionable guidance for AI coding agents working in thi
 - Tests are not centralized; when adding tests, follow ament_cmake patterns and place them in `test/` or `src/test` depending on package type.
 
 **Places to read first (quick triage order)**
-- [src/arctos_hardware_interface/src/arctos_hardware_interface.cpp](src/arctos_hardware_interface/src/arctos_hardware_interface.cpp) — hardware mapping and lifecycle behavior.
-- [src/arctos_bringup/launch/ros2_control.launch.py](src/arctos_bringup/launch/ros2_control.launch.py) or similar — how controllers are loaded.
-- [src/arctos_bringup/config/ros2_controllers.yaml](src/arctos_bringup/config/ros2_controllers.yaml) — controller configs.
+- [src/actuator_pid_control](src/actuator_pid_control) — `ActuatorSystem` hardware plugin and lifecycle behavior.
+- [src/arctos_bringup/launch/controller.launch.py](src/arctos_bringup/launch/controller.launch.py) — how controllers are loaded.
+- [src/arctos_bringup/config/real_controllers.yaml](src/arctos_bringup/config/real_controllers.yaml) — controller configs.
 - [arctos_moveit_config](arctos_moveit_config) — robot URDF and MoveIt SRDF.
 
 **Editing guidance for AI agents**
@@ -116,8 +116,8 @@ This file gives concise, actionable guidance for AI coding agents working in thi
 - Preserve ROS parameter keys and topics names; search the repo for exact strings before renaming.
 
 **Examples of actionable tasks**
-- Add a controller parameter: update [src/arctos_bringup/config/ros2_controllers.yaml](src/arctos_bringup/config/ros2_controllers.yaml) and the matching controller loader in the launch file.
-- Fix hardware joint mapping: modify [src/arctos_hardware_interface/src/arctos_hardware_interface.cpp](src/arctos_hardware_interface/src/arctos_hardware_interface.cpp) and verify with a `ros2 launch` of the bringup stack.
+- Add a controller parameter: update [src/arctos_bringup/config/real_controllers.yaml](src/arctos_bringup/config/real_controllers.yaml) and the matching spawner in the launch file.
+- Fix hardware joint mapping: modify `ActuatorSystem` in [src/actuator_pid_control](src/actuator_pid_control) and verify with a `ros2 launch` of the bringup stack.
 
 **What not to do**
 - Do not change workspace-level build logic (top-level CMakeLists) without explicit instruction.

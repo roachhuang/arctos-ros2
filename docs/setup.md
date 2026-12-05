@@ -112,12 +112,12 @@ colcon build --base-paths ~/ros2_ws/src/arctos
 // colcon build --symlink-install
 source ~/ros2_ws/install/setup.bash
 canup
-ros2 launch arctos_bringup my_moveit.launch.py
+src/arctos_bringup/scripts/realbot.sh
 ros2 launch mtc_tutorial pick_place_demo.launch.py
 
-sh -x src/arctos/bringup/scripts/realbot.sh
+bash -x src/arctos_bringup/scripts/realbot.sh
 
 
-sh -x src/bringup/scripts/gz.sh
+bash -x src/arctos_bringup/scripts/gz.sh
 
 
