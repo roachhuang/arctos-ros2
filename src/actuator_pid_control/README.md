@@ -217,7 +217,7 @@ Set the zero position with your existing tool, the same as for the Arctos arm (0
 ### 6.2 Bring up CAN
 
 ```bash
-# CANable in slcan mode (see arctos_hardware_interface/MKS.md), -s6 = 500 kbit/s
+# CANable in slcan mode (see MKS.md), -s6 = 500 kbit/s
 sudo slcand -o -c -s6 /dev/ttyACM0 can0 && sudo ip link set can0 up
 # or a native SocketCAN adapter
 sudo ip link set can0 type can bitrate 500000 && sudo ip link set can0 up
@@ -256,8 +256,8 @@ Then try small steps: `reference:=step amplitude:=0.1`.
 > `true` in the URDF to also disable the motor. A loaded arm joint will then fall unless the
 > gearbox is self-locking.
 >
-> Don't run this and `arctos_hardware_interface` on the same CAN bus at the same time: both
-> would command the same servo ids.
+> Don't run two controller managers on the same CAN bus at the same time (for example this
+> launch and `arctos_bringup/scripts/realbot.sh`): both would command the same servo ids.
 
 ### CAN traffic per control cycle
 

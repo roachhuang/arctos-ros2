@@ -1,3 +1,12 @@
+"""Start robot_state_publisher, the controller manager and the Arctos controllers.
+
+    ros2 launch arctos_bringup controller.launch.py is_sim:=false
+
+On real hardware (is_sim:=false) the controller manager loads the URDF's
+actuator_pid_control/ActuatorSystem and config/real_controllers.yaml, then the spawners
+start joint_state_broadcaster, arm_controller and gripper_controller. In simulation
+(is_sim:=true) Gazebo provides the controller manager, so only the spawners run here.
+"""
 import os
 
 from ament_index_python.packages import get_package_share_directory
