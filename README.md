@@ -15,7 +15,7 @@ src/
 ├── arctos_moveit_config/   MoveIt 2 configuration (SRDF, kinematics, joint limits)
 ├── arctos_interfaces/      messages and actions (PoseCommand, Alexa)
 ├── arctos_remote/          task action server and Alexa skill bridge
-└── experimental/           not part of bringup: MoveIt commander examples,
+└── experimental/           not used by realbot.sh or gz.sh: MoveIt commander examples,
                             MTC pick-and-place demo, RL training
 docs/
 ├── pid.md                  how the arm's PID control works
@@ -30,6 +30,16 @@ source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 ```
+
+This also builds the packages under `src/experimental/`; `mtc_tutorial` needs MoveIt Task
+Constructor (`moveit_task_constructor_core`). To build only what the arm needs:
+
+```bash
+colcon build --symlink-install --packages-up-to arctos_bringup
+```
+
+The Alexa bridge (`arctos_remote`, started by `realbot.sh` unless `use_remote:=false`) also
+needs the Python packages `flask`, `ask-sdk-core` and `flask-ask-sdk`.
 
 ## Run
 

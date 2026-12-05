@@ -146,7 +146,7 @@ Little that was in use:
   2π jump between command and measurement. Dropped.
 - **In `MksServoDriver` but never called:** homing (0x91), set zero (0x92), limit-switch
   inputs (0x34), emergency stop, holding current, commands that wait for the servo's
-  status reply. Nothing provides the `/go_home` service that `auto_home_client` calls.
+  status reply.
 
 Neither plugin has homing. If you want it, rebuild it on the `ActuatorSystem` side, using
 `MksServoDriver` as a reference for the CAN messages.

@@ -25,6 +25,7 @@
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>arctos_description</exec_depend>
   <exec_depend>actuator_pid_control</exec_depend>
+  <exec_depend>arctos_remote</exec_depend>
   <exec_depend>rviz2</exec_depend>  
 
   <export>
