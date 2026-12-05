@@ -3,7 +3,7 @@
     ros2 launch arctos_bringup real_robot.launch.py [use_rviz:=true] [use_remote:=true]
 
 Includes:
-  - arctos_hardware_interface/controller.launch.py: controller manager with
+  - controller.launch.py (this package): controller manager with
     ActuatorSystem over CAN and real_controllers.yaml (tuned arm_controller gains)
   - arctos_moveit_config/move_group.launch.py and moveit_rviz.launch.py
   - arctos_remote/alexa.launch.py (task server and Alexa interface)
@@ -33,7 +33,7 @@ def generate_launch_description():
                               description='Start RViz with the MoveIt MotionPlanning panel.'),
         DeclareLaunchArgument('use_remote', default_value='true',
                               description='Start the task server and Alexa interface.'),
-        include('arctos_hardware_interface', 'controller.launch.py',
+        include('arctos_bringup', 'controller.launch.py',
                 launch_arguments={'is_sim': is_sim}.items()),
         include('arctos_moveit_config', 'move_group.launch.py'),
         include('arctos_moveit_config', 'moveit_rviz.launch.py',
