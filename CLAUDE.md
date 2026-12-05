@@ -28,7 +28,8 @@ colcon test --packages-select actuator_pid_control && colcon test-result --verbo
   `src/arctos_bringup/config/real_controllers.yaml`; the position loop runs in ROS.
 - B/C form a differential wrist mechanically, but the joint-to-servo mapping stays 1:1.
 - The home pose (`task_server` task 0) is all joints at zero.
-- `real_controllers.yaml` is the only controller config, for the real arm and Gazebo.
+- Bringup (real arm and Gazebo) uses one controller config, `real_controllers.yaml`. The
+  `actuator_pid_control/config/*_pid.yaml` files belong to the PID tuning launches.
 
 ## Repo
 
