@@ -1,88 +1,42 @@
-from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from ament_index_python.packages import get_package_share_directory
-from launch.substitutions import LaunchConfiguration
-from launch.conditions import IfCondition
+"""Bring up the simulated Arctos arm: Gazebo Sim, ros2_control, MoveIt and RViz.
+
+    ros2 launch arctos_bringup sim_robot.launch.py [use_rviz:=true] [headless:=false]
+
+Includes:
+  - arctos_description/gazebo.launch.py: Gazebo Sim, the robot with gz_ros2_control and
+    the controllers from config/real_controllers.yaml
+  - arctos_moveit_config/move_group.launch.py and moveit_rviz.launch.py, on sim time
+"""
 import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import SetParameter
+
+
+def include(package, launch_file, **kwargs):
+    """Include a launch file from another package's launch directory."""
+    return IncludeLaunchDescription(
+        os.path.join(get_package_share_directory(package), 'launch', launch_file), **kwargs)
 
 
 def generate_launch_description():
-    # Declare launch arguments
-    declared_arguments = [
-        DeclareLaunchArgument(
-            "is_sim",
-            default_value="true",
-            description="Start robot in Gazebo simulation.",
-        ),
-        DeclareLaunchArgument(
-            "use_fake_hardware",
-            default_value="true",
-            description="Use fake hardware mirroring command.",
-        ),
-        DeclareLaunchArgument(
-            "fake_sensor_commands",
-            default_value="true",
-            description="Enable fake sensor commands.",
-        ),
-        DeclareLaunchArgument(
-            "port_name",
-            default_value="/dev/ttyUSB0",
-            description="Port name for hardware connection.",
-        ),
-    ]
-    
-    # Launch configurations
-    start_rviz = LaunchConfiguration('start_rviz')
-    prefix = LaunchConfiguration('prefix')
-    is_sim = LaunchConfiguration('is_sim')
-    use_fake_hardware = LaunchConfiguration('use_fake_hardware')
-    fake_sensor_commands = LaunchConfiguration('fake_sensor_commands')
-    port_name = LaunchConfiguration('port_name')
-    init_position = LaunchConfiguration('init_position')
-    ros2_control_type = LaunchConfiguration('ros2_control_type')
-    
-    controller = IncludeLaunchDescription(
-        os.path.join(
-            get_package_share_directory("robotarm_controller"),
-            "launch",
-            "controller.launch.py",
-        ),
-        launch_arguments={"is_sim": "true"}.items(),
-    )
-
-    gazebo = IncludeLaunchDescription(
-        os.path.join(
-            get_package_share_directory("smallrobot_description"),
-            "launch",
-            "gazebo.launch.py",
-        ),
-        launch_arguments={"is_sim": "true"}.items(),
-    )
-
-    moveit = IncludeLaunchDescription(
-        os.path.join(
-            get_package_share_directory("smallrobot_moveit"),
-            "launch",
-            "moveit.launch.py",
-        ),
-        launch_arguments={"is_sim": "true"}.items(),
-    )
-
-    remote_interface = IncludeLaunchDescription(
-        os.path.join(
-            get_package_share_directory("arctos_remote"),
-            "launch",
-            "alexa.launch.py",
-        ),
-        launch_arguments={"is_sim": "true"}.items(),
-    )
-
-    return LaunchDescription(
-        declared_arguments
-        + [
-            controller,
-            gazebo,
-            moveit,
-            # remote_interface,
-        ]
-    )
+    """Declare the arguments and include Gazebo, MoveIt and RViz."""
+    return LaunchDescription([
+        DeclareLaunchArgument('use_rviz', default_value='true',
+                              description='Start RViz with the MoveIt MotionPlanning panel.'),
+        DeclareLaunchArgument('headless', default_value='false',
+                              description='true: Gazebo server only, no Gazebo GUI.'),
+        include('arctos_description', 'gazebo.launch.py',
+                launch_arguments={'headless': LaunchConfiguration('headless')}.items()),
+        # move_group's launch has no use_sim_time argument; set it for everything in the group.
+        GroupAction([
+            SetParameter(name='use_sim_time', value=True),
+            include('arctos_moveit_config', 'move_group.launch.py'),
+            include('arctos_moveit_config', 'moveit_rviz.launch.py',
+                    condition=IfCondition(LaunchConfiguration('use_rviz'))),
+        ]),
+    ])

@@ -17,6 +17,8 @@
   driven.
 
   use_fake_hardware:=true simulates the arm with GenericSystem as well.
+  is_sim:=true runs arm and gripper in Gazebo Sim (gz_ros2_control/GazeboSimSystem), with the
+  same real_controllers.yaml loaded by the gz_ros2_control plugin.
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
@@ -57,17 +59,21 @@
   </xacro:macro>
 
   <!-- ROS2 CONTROL MACRO -->
-  <xacro:macro name="arctos_ros2_control" params="use_fake_hardware:=false">
+  <xacro:macro name="arctos_ros2_control" params="use_fake_hardware:=false is_sim:=false">
 
     <ros2_control name="arm" type="system">
       <hardware>
-        <xacro:if value="${use_fake_hardware}">
+        <xacro:if value="${is_sim}">
+          <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </xacro:if>
+
+        <xacro:if value="${use_fake_hardware and not is_sim}">
           <plugin>mock_components/GenericSystem</plugin>
           <!-- Integrate velocity commands into position, or the simulated arm never moves. -->
           <param name="calculate_dynamics">true</param>
         </xacro:if>
 
-        <xacro:unless value="${use_fake_hardware}">
+        <xacro:unless value="${use_fake_hardware or is_sim}">
           <plugin>actuator_pid_control/ActuatorSystem</plugin>
           <param name="use_mock_hardware">false</param>
           <param name="can_interface">can0</param>
@@ -96,7 +102,12 @@
 
     <ros2_control name="gripper" type="system">
       <hardware>
-        <plugin>mock_components/GenericSystem</plugin>
+        <xacro:if value="${is_sim}">
+          <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </xacro:if>
+        <xacro:unless value="${is_sim}">
+          <plugin>mock_components/GenericSystem</plugin>
+        </xacro:unless>
       </hardware>
 
       <joint name="Right_jaw_joint">
@@ -110,9 +121,18 @@
       </joint>
     </ros2_control>
 
+    <!-- Gazebo Sim: the gz_ros2_control plugin runs the controller manager inside Gazebo. -->
+    <xacro:if value="${is_sim}">
+      <gazebo>
+        <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+          <parameters>$(find arctos_bringup)/config/real_controllers.yaml</parameters>
+        </plugin>
+      </gazebo>
+    </xacro:if>
+
   </xacro:macro>
 
   <!-- INSTANTIATE THE MACRO -->
-  <xacro:arctos_ros2_control use_fake_hardware="$(arg use_fake_hardware)"/>
+  <xacro:arctos_ros2_control use_fake_hardware="$(arg use_fake_hardware)" is_sim="$(arg is_sim)"/>
 
 </robot>
