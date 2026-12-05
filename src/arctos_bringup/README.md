@@ -15,6 +15,17 @@ src/arctos_bringup/scripts/realbot.sh use_rviz:=false     # headless
 
 Ctrl-C stops the launch normally, so the hardware interface stops the servos.
 
+## Start the simulation
+
+```bash
+src/arctos_bringup/scripts/gz.sh                          # Gazebo, MoveIt, RViz
+src/arctos_bringup/scripts/gz.sh headless:=true           # no Gazebo window
+```
+
+Gazebo runs the same `real_controllers.yaml` through gz_ros2_control (URDF `is_sim:=true`).
+Don't run `gz.sh` and `realbot.sh` at the same time: both use the same controller and
+MoveIt names in the same ROS domain.
+
 ## Launch structure
 
 ```
@@ -55,8 +66,9 @@ are in `config/real_controllers.yaml` (`gains` per joint) and match
 | `config/real_controllers.yaml` | The controller config for the arm and gripper |
 | `launch/real_robot.launch.py` | Full real-robot bringup (used by `realbot.sh`) |
 | `launch/controller.launch.py` | robot_state_publisher, controller manager and spawners |
-| `launch/my_moveit*.launch.py`, `moveit_no_rviz.launch.py`, `ros2_control.launch.py` | Older all-in-one variants; also load `real_controllers.yaml` |
+| `launch/sim_robot.launch.py` | Gazebo Sim + MoveIt + RViz (used by `gz.sh`) |
 | `scripts/realbot.sh` | Start the real arm |
+| `scripts/gz.sh` | Start the simulation (`headless:=true` for no Gazebo window) |
 
 ## Checks
 

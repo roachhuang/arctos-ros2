@@ -2,7 +2,7 @@
 #include <memory>
 #include <thread>
 
-#include "arctos_fndm_interface/action/alexa.hpp"
+#include "arctos_interfaces/action/alexa.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
 #include "rclcpp_components/register_node_macro.hpp"
@@ -11,7 +11,7 @@
 class TaskServer : public rclcpp::Node
 {
 public:
-    using Alexa = arctos_fndm_interface::action::Alexa;
+    using Alexa = arctos_interfaces::action::Alexa;
     using GoalHandleAlexa = rclcpp_action::ServerGoalHandle<Alexa>;
 
     //   arctos_remote_PUBLIC

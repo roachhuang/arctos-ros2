@@ -3,13 +3,14 @@
 <package format="3">
   <name>arctos_interfaces</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Messages and actions for the Arctos arm (PoseCommand, Alexa task action).</description>
   <maintainer email="giraftw2002@gmail.com">roach</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <buildtool_depend>rosidl_default_generators</buildtool_depend>
+  <depend>action_msgs</depend>
   <exec_depend>rosidl_default_runtime</exec_depend>
   <member_of_group>rosidl_interface_packages</member_of_group>     
 

@@ -3,9 +3,9 @@
 <package format="3">
   <name>my_arm_rl</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Experimental: reinforcement-learning training environment for a 6-DOF arm.</description>
   <maintainer email="giraftw2002@gmail.com">roach</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
